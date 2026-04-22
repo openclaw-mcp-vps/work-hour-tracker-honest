@@ -1,65 +1,55 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { Toaster } from "react-hot-toast";
+import { Space_Grotesk, JetBrains_Mono, Geist } from "next/font/google";
+import "./globals.css";
+import { cn } from "@/lib/utils";
 
-import "@/app/globals.css";
+const geist = Geist({subsets:['latin'],variable:'--font-sans'});
+
+const spaceGrotesk = Space_Grotesk({
+  variable: "--font-space-grotesk",
+  subsets: ["latin"]
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  variable: "--font-jetbrains-mono",
+  subsets: ["latin"]
+});
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://work-hour-tracker-honest.app"),
-  title: "Work Hour Tracker Honest | Track Real Productive Hours",
+  metadataBase: new URL("https://workhourtrackerhonest.com"),
+  title: "Work Hour Tracker Honest | Track Actual Productive Hours",
   description:
-    "Track real productive work vs distractions, meetings, and busywork. See where your hours truly go and plan with honesty.",
+    "Stop guessing your productivity. Track focused work vs distractions, meetings, and busywork with private, honest reporting.",
   openGraph: {
     title: "Work Hour Tracker Honest",
     description:
-      "A time tracker that separates real productive output from distractions and busywork.",
-    url: "https://work-hour-tracker-honest.app",
-    siteName: "Work Hour Tracker Honest",
+      "Track where your hours really go so you can plan accurately, bill fairly, and avoid burnout.",
     type: "website",
+    url: "https://workhourtrackerhonest.com"
   },
   twitter: {
     card: "summary_large_image",
     title: "Work Hour Tracker Honest",
-    description:
-      "Stop overestimating productive time. Track focused output honestly and price your work better.",
+    description: "Know your true productive hours every week."
   },
+  keywords: [
+    "time tracker",
+    "productivity analytics",
+    "focus tracking",
+    "consultant billing",
+    "remote work"
+  ]
 };
 
 export default function RootLayout({
-  children,
-}: Readonly<{ children: React.ReactNode }>) {
+  children
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
   return (
-    <html lang="en">
-      <body className="min-h-screen antialiased">
-        <header className="border-b border-[#2a3441] bg-[#0d1117]/95 backdrop-blur">
-          <div className="mx-auto flex w-full max-w-6xl items-center justify-between px-4 py-4">
-            <Link href="/" className="font-semibold tracking-wide text-emerald-300">
-              Work Hour Tracker Honest
-            </Link>
-            <nav className="flex items-center gap-4 text-sm text-slate-300">
-              <Link href="/dashboard" className="hover:text-emerald-300">
-                Dashboard
-              </Link>
-              <Link href="/timer" className="hover:text-emerald-300">
-                Timer
-              </Link>
-              <Link href="/reports" className="hover:text-emerald-300">
-                Reports
-              </Link>
-            </nav>
-          </div>
-        </header>
-        <main>{children}</main>
-        <Toaster
-          position="top-right"
-          toastOptions={{
-            style: {
-              background: "#11161e",
-              color: "#e6edf3",
-              border: "1px solid #2a3441",
-            },
-          }}
-        />
+    <html lang="en" suppressHydrationWarning className={cn("font-sans", geist.variable)}>
+      <body className={`${spaceGrotesk.variable} ${jetbrainsMono.variable} font-sans antialiased`}>
+        {children}
       </body>
     </html>
   );

@@ -3,11 +3,11 @@
 :root {
   --background: #0d1117;
   --foreground: #e6edf3;
-  --muted: #93a1b2;
-  --border: #2a3441;
-  --card: #11161e;
-  --accent: #34d399;
-  --danger: #fb7185;
+  --muted: #9ba4ae;
+  --border: #21262d;
+  --card: #161b22;
+  --accent: #3fb950;
+  --danger: #f85149;
 }
 
 * {
@@ -16,11 +16,22 @@
 
 html,
 body {
-  background: radial-gradient(circle at 15% 10%, #151c27 0%, #0d1117 45%, #0d1117 100%);
-  color: var(--foreground);
   min-height: 100%;
+  background: radial-gradient(circle at top right, #13212f 0%, #0d1117 35%, #0d1117 100%);
+  color: var(--foreground);
+  font-family: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
+}
+
+code,
+pre {
+  font-family: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
 }
 
 a {
   color: inherit;
+}
+
+::selection {
+  background: #1f6feb;
+  color: #f0f6fc;
 }

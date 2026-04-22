@@ -11,7 +11,7 @@ NICHE: productivity-tools
 PRICE: $$8/mo
 
 ARCHITECTURE SPEC:
-A Next.js web app with real-time session tracking, categorized time logging, and honest productivity analytics. Uses local storage for privacy with optional cloud sync, built around focused work sessions with distraction detection.
+A Next.js web app with real-time session tracking, categorized time logging, and honest productivity analytics. Uses local storage for privacy with optional cloud sync, Lemon Squeezy for subscriptions, and focuses on distinguishing productive work from distractions.
 
 PLANNED FILES:
 - app/page.tsx
@@ -23,13 +23,13 @@ PLANNED FILES:
 - components/Timer.tsx
 - components/SessionLogger.tsx
 - components/ProductivityChart.tsx
-- components/DistractionTracker.tsx
-- lib/session-storage.ts
-- lib/analytics.ts
+- components/WeeklyReport.tsx
+- lib/db.ts
 - lib/lemonsqueezy.ts
+- lib/session-tracker.ts
 - types/session.ts
 
-DEPENDENCIES: next, tailwindcss, recharts, date-fns, zustand, @lemonsqueezy/lemonsqueezy.js, lucide-react, react-hot-toast
+DEPENDENCIES: next, react, typescript, tailwindcss, prisma, @prisma/client, recharts, date-fns, @lemonsqueezy/lemonsqueezy.js, zustand, react-hook-form, zod
 
 REQUIREMENTS:
 - Next.js 15 with App Router (app/ directory)
@@ -37,7 +37,7 @@ REQUIREMENTS:
 - Tailwind CSS v4
 - shadcn/ui components (npx shadcn@latest init, then add needed components)
 - Dark theme ONLY — background #0d1117, no light mode
-- Lemon Squeezy checkout overlay for payments
+- Stripe Payment Link for payments (hosted checkout — use the URL directly as the Buy button href)
 - Landing page that converts: hero, problem, solution, pricing, FAQ
 - The actual tool/feature behind a paywall (cookie-based access after purchase)
 - Mobile responsive
@@ -57,9 +57,13 @@ REQUIREMENTS:
   to package.json dependencies and re-run npm install + npm run build until it passes.
 
 ENVIRONMENT VARIABLES (create .env.example):
-- NEXT_PUBLIC_LEMON_SQUEEZY_STORE_ID
-- NEXT_PUBLIC_LEMON_SQUEEZY_PRODUCT_ID
-- LEMON_SQUEEZY_WEBHOOK_SECRET
+- NEXT_PUBLIC_STRIPE_PAYMENT_LINK  (full URL, e.g. https://buy.stripe.com/test_XXX)
+- NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY  (pk_test_... or pk_live_...)
+- STRIPE_WEBHOOK_SECRET  (set when webhook is wired)
+
+BUY BUTTON RULE: the Buy button's href MUST be `process.env.NEXT_PUBLIC_STRIPE_PAYMENT_LINK`
+used as-is — do NOT construct URLs from a product ID, do NOT prepend any base URL,
+do NOT wrap it in an embed iframe. The link opens Stripe's hosted checkout directly.
 
 After creating all files:
 1. Run: npm install

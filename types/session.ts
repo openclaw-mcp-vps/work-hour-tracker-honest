@@ -1,34 +1,36 @@
 export type SessionCategory =
-  | "focused-work"
+  | "focused"
   | "meeting"
+  | "planning"
+  | "support"
   | "busywork"
   | "distraction"
   | "break";
 
+export type SessionSource = "timer" | "manual";
+
 export interface WorkSession {
   id: string;
+  category: SessionCategory;
+  project: string;
+  notes: string;
   startedAt: string;
   endedAt: string;
   durationMinutes: number;
-  focusedMinutes: number;
-  distractedMinutes: number;
-  category: SessionCategory;
-  project: string;
-  notes: string;
+  source: SessionSource;
+  createdAt: string;
 }
 
-export interface TimerDraft {
+export interface CategorySummary {
   category: SessionCategory;
-  project: string;
-  notes: string;
+  minutes: number;
+  percentage: number;
 }
 
 export interface ProductivitySummary {
   totalMinutes: number;
-  focusedMinutes: number;
+  productiveMinutes: number;
   distractionMinutes: number;
-  meetingMinutes: number;
-  busyworkMinutes: number;
-  breakMinutes: number;
   productiveRatio: number;
+  categoryBreakdown: CategorySummary[];
 }

@@ -1,152 +1,211 @@
-import { Clock3, Focus, LineChart, Shield } from "lucide-react";
-
-import { LandingActions } from "@/components/LandingActions";
+import Link from "next/link";
+import { ArrowRight, CheckCircle2, Clock4, Focus, LineChart, Shield, Wallet } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 const faqs = [
   {
-    q: "Does this monitor my screen or record activity?",
-    a: "No. The tracker stores your sessions locally in your browser by default. You choose what to log and what to sync.",
+    question: "How is this different from a normal time tracker?",
+    answer:
+      "Normal trackers count every minute as productive. This app forces category-level honesty, so you can separate deep work from meetings, busywork, and distractions before planning your next week."
   },
   {
-    q: "How is this different from normal time trackers?",
-    a: "Most trackers measure time at keyboard. This one separates focused output from meetings, distractions, and administrative busywork.",
+    question: "Will this monitor my screen or keystrokes?",
+    answer:
+      "No. It is not surveillance software. You log your own sessions and keep data local by default. Cloud sync is optional."
   },
   {
-    q: "Who should use it?",
-    a: "Freelancers, consultants, and remote builders who need realistic delivery planning and defensible billing.",
+    question: "Can freelancers use this for billing decisions?",
+    answer:
+      "Yes. You can compare billable-looking desk time vs actual focused output and price projects with realistic capacity."
   },
+  {
+    question: "How do I unlock the paid app after checkout?",
+    answer:
+      "Use the same email you used at Stripe checkout in the unlock form. The webhook marks that email as paid and grants your access cookie."
+  }
 ];
 
-export default async function HomePage({
-  searchParams,
-}: {
-  searchParams?: Promise<{ paywall?: string }>;
-}) {
-  const resolvedSearchParams = await searchParams;
-  const paywallHint = resolvedSearchParams?.paywall === "1";
-
+export default function LandingPage() {
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-4 py-10 md:py-16">
-      {paywallHint ? (
-        <div className="rounded-lg border border-rose-400/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">
-          Your access cookie is missing. Complete checkout to unlock the tracker.
-        </div>
-      ) : null}
+    <main className="min-h-screen">
+      <section className="mx-auto max-w-6xl px-4 pb-20 pt-8 sm:px-6 sm:pt-12">
+        <header className="mb-12 flex items-center justify-between gap-3">
+          <p className="text-sm font-semibold tracking-tight">Work Hour Tracker Honest</p>
+          <div className="flex items-center gap-2">
+            <Button asChild variant="ghost" size="sm">
+              <Link href="/dashboard">Open App</Link>
+            </Button>
+            <Button asChild size="sm">
+              <a href={process.env.NEXT_PUBLIC_STRIPE_PAYMENT_LINK!} target="_blank" rel="noopener noreferrer">
+                Buy $8/mo
+              </a>
+            </Button>
+          </div>
+        </header>
 
-      <section className="grid gap-8 md:grid-cols-2 md:items-center">
-        <div className="space-y-5">
-          <p className="inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-3 py-1 text-xs font-medium text-emerald-200">
-            <Focus className="size-4" />
-            Honesty-first productivity analytics
-          </p>
-          <h1 className="text-4xl font-semibold leading-tight text-white md:text-5xl">
-            Track actual productive work hours honestly
-          </h1>
-          <p className="text-base text-slate-300 md:text-lg">
-            Most people overestimate focused output by 2x. Work Hour Tracker Honest shows where your hours really go, so pricing, estimates, and workload become realistic.
-          </p>
-          <LandingActions />
-          <p className="text-sm text-slate-400">
-            Cookie-based access after payment. No surveillance, no keystroke tracking.
-          </p>
-        </div>
+        <div className="grid items-center gap-10 lg:grid-cols-[1.1fr_0.9fr]">
+          <div>
+            <p className="inline-flex items-center rounded-full border border-[#1f6feb]/40 bg-[#1f6feb]/15 px-3 py-1 text-xs uppercase tracking-[0.14em] text-[#9ecbff]">
+              Productivity tools for honest planning
+            </p>
+            <h1 className="mt-5 text-4xl font-semibold tracking-tight sm:text-6xl">
+              Track actual productive work hours honestly
+            </h1>
+            <p className="mt-5 max-w-xl text-lg text-[var(--muted)]">
+              Stop confusing desk time with output. Log focused sessions, distractions, and busywork separately so your weekly plan reflects
+              reality, not wishful thinking.
+            </p>
 
-        <Card className="bg-gradient-to-b from-[#11161e] to-[#0f141b]">
-          <CardHeader>
-            <CardTitle>Reality Snapshot</CardTitle>
-            <CardDescription>What workers think vs what logs show</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="rounded-md border border-[#2a3441] bg-[#0d1117] p-3">
-              <p className="text-sm text-slate-300">Claimed productive hours</p>
-              <p className="text-2xl font-semibold text-white">7.5h/day</p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Button asChild size="lg">
+                <a href={process.env.NEXT_PUBLIC_STRIPE_PAYMENT_LINK!} target="_blank" rel="noopener noreferrer">
+                  Start Honest Tracking
+                  <ArrowRight className="ml-2 h-4 w-4" />
+                </a>
+              </Button>
+              <Button asChild variant="secondary" size="lg">
+                <Link href="/dashboard">See The Dashboard</Link>
+              </Button>
             </div>
-            <div className="rounded-md border border-[#2a3441] bg-[#0d1117] p-3">
-              <p className="text-sm text-slate-300">Measured focused output</p>
-              <p className="text-2xl font-semibold text-emerald-300">3.8h/day</p>
+
+            <div className="mt-8 grid max-w-xl gap-3 text-sm text-[var(--muted)] sm:grid-cols-3">
+              <p className="rounded-lg border border-[var(--border)] bg-[#0f141c] px-3 py-2">Local-first privacy</p>
+              <p className="rounded-lg border border-[var(--border)] bg-[#0f141c] px-3 py-2">Category-level time clarity</p>
+              <p className="rounded-lg border border-[var(--border)] bg-[#0f141c] px-3 py-2">Weekly honesty reports</p>
             </div>
-            <div className="rounded-md border border-[#2a3441] bg-[#0d1117] p-3">
-              <p className="text-sm text-slate-300">Hidden loss</p>
-              <p className="text-2xl font-semibold text-rose-300">3.7h/day in meetings + context switching</p>
-            </div>
-          </CardContent>
-        </Card>
-      </section>
+          </div>
 
-      <section className="grid gap-4 md:grid-cols-3">
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base">
-              <Clock3 className="size-4 text-emerald-300" /> Real-time session timer
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="text-sm text-slate-300">
-            Capture focused sessions and interruptions live. Hidden-tab time is tracked as distraction.
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base">
-              <LineChart className="size-4 text-emerald-300" /> Honest analytics
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="text-sm text-slate-300">
-            Compare productive minutes against meetings, busywork, and distractions across days.
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base">
-              <Shield className="size-4 text-emerald-300" /> Privacy-first storage
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="text-sm text-slate-300">
-            Data stays in local storage by default, with optional sync endpoint if you want backups.
-          </CardContent>
-        </Card>
-      </section>
-
-      <section className="rounded-xl border border-[#2a3441] bg-[#11161e] p-6 md:p-8">
-        <h2 className="text-2xl font-semibold text-white">Why this tool exists</h2>
-        <p className="mt-3 max-w-3xl text-slate-300">
-          Developers and consultants routinely plan around ideal days and then burn nights catching up. Honest tracking fixes this by showing real throughput. That means more reliable client pricing, cleaner sprint commitments, and less self-deception.
-        </p>
-      </section>
-
-      <section className="grid gap-6 md:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle>Pricing</CardTitle>
-            <CardDescription>Simple and intentional</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <p className="text-4xl font-semibold text-emerald-300">$8<span className="text-base text-slate-300">/month</span></p>
-            <ul className="space-y-2 text-sm text-slate-300">
-              <li>Unlimited tracked sessions</li>
-              <li>Focused vs non-productive split</li>
-              <li>7-day productivity reports</li>
-              <li>Lemon Squeezy-managed billing</li>
-            </ul>
-            <LandingActions />
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>FAQ</CardTitle>
-            <CardDescription>Common concerns</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            {faqs.map((item) => (
-              <div key={item.q}>
-                <h3 className="font-medium text-white">{item.q}</h3>
-                <p className="mt-1 text-sm text-slate-300">{item.a}</p>
+          <Card>
+            <CardHeader>
+              <CardTitle>Typical Week Reality Gap</CardTitle>
+              <CardDescription>What most people think they worked vs what the log actually shows.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4 text-sm">
+              <div className="rounded-lg border border-[var(--border)] bg-[#0f141c] p-4">
+                <p className="text-[var(--muted)]">Assumed productive time</p>
+                <p className="mt-1 text-2xl font-semibold">38h</p>
               </div>
-            ))}
+              <div className="rounded-lg border border-[var(--border)] bg-[#0f141c] p-4">
+                <p className="text-[var(--muted)]">Actually focused work</p>
+                <p className="mt-1 text-2xl font-semibold text-[var(--accent)]">19h 40m</p>
+              </div>
+              <div className="rounded-lg border border-[var(--border)] bg-[#0f141c] p-4">
+                <p className="text-[var(--muted)]">Meetings + context switching + distractions</p>
+                <p className="mt-1 text-2xl font-semibold text-[var(--danger)]">18h 20m</p>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </section>
+
+      <section className="border-y border-[var(--border)] bg-[#0f141c]/60">
+        <div className="mx-auto grid max-w-6xl gap-4 px-4 py-12 sm:grid-cols-2 sm:px-6 lg:grid-cols-4">
+          <Card>
+            <CardHeader>
+              <Clock4 className="h-5 w-5 text-[#79c0ff]" />
+              <CardTitle className="mt-2">Live Focus Timer</CardTitle>
+            </CardHeader>
+            <CardContent className="text-sm text-[var(--muted)]">
+              Start sessions in one tap and classify them while you work.
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <Focus className="h-5 w-5 text-[var(--accent)]" />
+              <CardTitle className="mt-2">Honest Categories</CardTitle>
+            </CardHeader>
+            <CardContent className="text-sm text-[var(--muted)]">
+              Distinguish deep work from meetings, admin, and distractions.
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <LineChart className="h-5 w-5 text-[#d29922]" />
+              <CardTitle className="mt-2">Weekly Analytics</CardTitle>
+            </CardHeader>
+            <CardContent className="text-sm text-[var(--muted)]">
+              See productive ratio trends and where your hours truly go.
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <Shield className="h-5 w-5 text-[#f85149]" />
+              <CardTitle className="mt-2">Privacy First</CardTitle>
+            </CardHeader>
+            <CardContent className="text-sm text-[var(--muted)]">
+              Local storage by default. Cloud sync only if you choose it.
+            </CardContent>
+          </Card>
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
+        <div className="mb-8 flex items-end justify-between gap-4">
+          <div>
+            <h2 className="text-3xl font-semibold tracking-tight">Simple Pricing</h2>
+            <p className="mt-2 text-[var(--muted)]">For freelancers, consultants, and remote builders who want realistic output planning.</p>
+          </div>
+        </div>
+
+        <Card className="max-w-xl border-[#1f6feb]/40">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-2xl">
+              <Wallet className="h-5 w-5 text-[#79c0ff]" />
+              Honest Plan
+            </CardTitle>
+            <CardDescription>Everything included, no tiers, no hidden tracking.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <p className="text-4xl font-semibold tracking-tight">$8<span className="text-lg text-[var(--muted)]">/month</span></p>
+            <ul className="mt-5 space-y-3 text-sm text-[var(--muted)]">
+              <li className="flex items-start gap-2">
+                <CheckCircle2 className="mt-0.5 h-4 w-4 text-[var(--accent)]" />
+                Unlimited time sessions and manual logging
+              </li>
+              <li className="flex items-start gap-2">
+                <CheckCircle2 className="mt-0.5 h-4 w-4 text-[var(--accent)]" />
+                Productivity ratio and category analytics
+              </li>
+              <li className="flex items-start gap-2">
+                <CheckCircle2 className="mt-0.5 h-4 w-4 text-[var(--accent)]" />
+                Weekly comparison report for better planning
+              </li>
+              <li className="flex items-start gap-2">
+                <CheckCircle2 className="mt-0.5 h-4 w-4 text-[var(--accent)]" />
+                Optional cloud sync with local-first default
+              </li>
+            </ul>
+            <div className="mt-6 flex gap-3">
+              <Button asChild size="lg">
+                <a href={process.env.NEXT_PUBLIC_STRIPE_PAYMENT_LINK!} target="_blank" rel="noopener noreferrer">
+                  Get Access
+                </a>
+              </Button>
+              <Button asChild variant="secondary" size="lg">
+                <Link href="/dashboard">Open App</Link>
+              </Button>
+            </div>
           </CardContent>
         </Card>
       </section>
-    </div>
+
+      <section className="mx-auto max-w-6xl px-4 pb-16 sm:px-6">
+        <h2 className="text-3xl font-semibold tracking-tight">FAQ</h2>
+        <div className="mt-6 grid gap-4">
+          {faqs.map((faq) => (
+            <Card key={faq.question}>
+              <CardHeader>
+                <CardTitle className="text-base">{faq.question}</CardTitle>
+              </CardHeader>
+              <CardContent className="pt-0 text-sm text-[var(--muted)]">{faq.answer}</CardContent>
+            </Card>
+          ))}
+        </div>
+      </section>
+    </main>
   );
 }

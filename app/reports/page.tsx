@@ -1,101 +1,36 @@
-"use client";
-
-import { useEffect, useMemo, useState } from "react";
-
+import { cookies } from "next/headers";
+import { AppNav } from "@/components/AppNav";
+import { PaywallGate } from "@/components/PaywallGate";
 import { ProductivityChart } from "@/components/ProductivityChart";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { getSummary } from "@/lib/analytics";
-import { loadSessions } from "@/lib/session-storage";
-import type { WorkSession } from "@/types/session";
+import { SessionTable } from "@/components/SessionTable";
+import { WeeklyReport } from "@/components/WeeklyReport";
+import { ACCESS_COOKIE_NAME, ACCESS_COOKIE_VALUE } from "@/lib/access";
 
-export default function ReportsPage() {
-  const [sessions, setSessions] = useState<WorkSession[]>([]);
-
-  useEffect(() => {
-    setSessions(loadSessions());
-  }, []);
-
-  const summary = useMemo(() => getSummary(sessions), [sessions]);
+export default async function ReportsPage() {
+  const cookieStore = await cookies();
+  const paid = cookieStore.get(ACCESS_COOKIE_NAME)?.value === ACCESS_COOKIE_VALUE;
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-8">
-      <Card>
-        <CardHeader>
-          <CardTitle>Honest Productivity Report</CardTitle>
-          <CardDescription>
-            This report helps you estimate based on actual focused throughput, not calendar occupancy.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <ProductivityChart sessions={sessions} />
-        </CardContent>
-      </Card>
-
-      <section className="grid gap-4 md:grid-cols-2">
-        <InsightCard
-          title="Focused Output"
-          value={`${summary.focusedMinutes} min`}
-          detail="Minutes likely tied to meaningful deliverables"
-          tone="good"
+    <>
+      <AppNav />
+      {!paid ? (
+        <PaywallGate
+          title="Reports Are Locked"
+          description="Unlock your weekly productivity analytics and session history with the Honest Plan."
         />
-        <InsightCard
-          title="Non-Productive Time"
-          value={`${Math.max(summary.totalMinutes - summary.focusedMinutes, 0)} min`}
-          detail="Meetings, context switching, admin, and breaks"
-          tone="bad"
-        />
-        <InsightCard
-          title="Meetings"
-          value={`${summary.meetingMinutes} min`}
-          detail="Synchronous collaboration cost"
-        />
-        <InsightCard
-          title="Busywork"
-          value={`${summary.busyworkMinutes} min`}
-          detail="Operational tasks that often feel productive but do not ship value"
-        />
-      </section>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Planning Guidance</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-2 text-sm text-slate-300">
-          <p>
-            Base weekly commitments on focused minutes only. A common adjustment is multiplying raw estimates by {" "}
-            <span className="font-semibold text-white">1.6 to 2.2</span> for realistic delivery.
-          </p>
-          <p>
-            If productive ratio is below 50%, reduce meeting load before extending workday length.
-          </p>
-        </CardContent>
-      </Card>
-    </div>
-  );
-}
-
-function InsightCard({
-  title,
-  value,
-  detail,
-  tone,
-}: {
-  title: string;
-  value: string;
-  detail: string;
-  tone?: "good" | "bad";
-}) {
-  return (
-    <Card>
-      <CardContent className="p-5">
-        <p className="text-sm text-slate-300">{title}</p>
-        <p
-          className={`mt-1 text-3xl font-semibold ${tone === "good" ? "text-emerald-300" : tone === "bad" ? "text-rose-300" : "text-white"}`}
-        >
-          {value}
-        </p>
-        <p className="mt-2 text-sm text-slate-400">{detail}</p>
-      </CardContent>
-    </Card>
+      ) : (
+        <main className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6">
+          <section className="rounded-xl border border-[var(--border)] bg-[#0f141c] p-5">
+            <h1 className="text-3xl font-semibold tracking-tight">Reports</h1>
+            <p className="mt-2 max-w-3xl text-sm text-[var(--muted)]">
+              Review where your hours actually went this week and compare that with last week so future estimates are realistic.
+            </p>
+          </section>
+          <WeeklyReport />
+          <ProductivityChart />
+          <SessionTable />
+        </main>
+      )}
+    </>
   );
 }

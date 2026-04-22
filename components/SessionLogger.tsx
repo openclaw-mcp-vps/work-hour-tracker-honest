@@ -1,119 +1,157 @@
 "use client";
 
-import { useState } from "react";
-import { addMinutes } from "date-fns";
-
-import { addSession, loadSessions, saveSessions } from "@/lib/session-storage";
+import { format } from "date-fns";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { createSessionId } from "@/lib/session-tracker";
+import { useSessionStore } from "@/lib/use-session-store";
 import type { SessionCategory, WorkSession } from "@/types/session";
+import { categoryLabels } from "@/lib/session-tracker";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+
+const formSchema = z
+  .object({
+    category: z.enum(["focused", "meeting", "planning", "support", "busywork", "distraction", "break"]),
+    project: z.string().min(2, "Project is required"),
+    notes: z.string().min(5, "Add enough notes to remember what happened"),
+    startedAt: z.string().min(1),
+    endedAt: z.string().min(1)
+  })
+  .refine((data) => new Date(data.endedAt).getTime() > new Date(data.startedAt).getTime(), {
+    message: "End time must be after start time",
+    path: ["endedAt"]
+  });
+
+function defaultStartedAt() {
+  const now = new Date();
+  now.setMinutes(now.getMinutes() - 50);
+  return format(now, "yyyy-MM-dd'T'HH:mm");
+}
+
+function defaultEndedAt() {
+  return format(new Date(), "yyyy-MM-dd'T'HH:mm");
+}
+
+type FormData = z.infer<typeof formSchema>;
 
 const categories: SessionCategory[] = [
-  "focused-work",
+  "focused",
+  "planning",
+  "support",
   "meeting",
   "busywork",
   "distraction",
-  "break",
+  "break"
 ];
 
-interface SessionLoggerProps {
-  onAdded: (sessions: WorkSession[]) => void;
-}
+export function SessionLogger() {
+  const addManualSession = useSessionStore((state) => state.addManualSession);
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+    reset
+  } = useForm<FormData>({
+    resolver: zodResolver(formSchema),
+    defaultValues: {
+      category: "focused",
+      project: "",
+      notes: "",
+      startedAt: defaultStartedAt(),
+      endedAt: defaultEndedAt()
+    }
+  });
 
-export function SessionLogger({ onAdded }: SessionLoggerProps) {
-  const [minutes, setMinutes] = useState(30);
-  const [project, setProject] = useState("");
-  const [notes, setNotes] = useState("");
-  const [category, setCategory] = useState<SessionCategory>("focused-work");
-
-  const onSave = () => {
-    const end = new Date();
-    const start = addMinutes(end, -minutes);
+  const onSubmit = handleSubmit(async (values) => {
+    const started = new Date(values.startedAt);
+    const ended = new Date(values.endedAt);
+    const durationMinutes = Math.max(1, Math.round((ended.getTime() - started.getTime()) / (1000 * 60)));
 
     const session: WorkSession = {
-      id: crypto.randomUUID(),
-      startedAt: start.toISOString(),
-      endedAt: end.toISOString(),
-      durationMinutes: minutes,
-      focusedMinutes: category === "focused-work" ? minutes : 0,
-      distractedMinutes: category === "distraction" ? minutes : 0,
-      category,
-      project: project.trim() || "Unspecified",
-      notes: notes.trim(),
+      id: createSessionId(),
+      category: values.category,
+      project: values.project,
+      notes: values.notes,
+      startedAt: started.toISOString(),
+      endedAt: ended.toISOString(),
+      durationMinutes,
+      source: "manual",
+      createdAt: new Date().toISOString()
     };
 
-    const next = addSession(session);
-    onAdded(next);
-    setProject("");
-    setNotes("");
-  };
-
-  const onResetAll = () => {
-    saveSessions([]);
-    onAdded(loadSessions());
-  };
+    addManualSession(session);
+    reset({
+      category: "focused",
+      project: "",
+      notes: "",
+      startedAt: defaultStartedAt(),
+      endedAt: defaultEndedAt()
+    });
+  });
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Manual Log</CardTitle>
+        <CardTitle>Log Session Manually</CardTitle>
+        <CardDescription>
+          Capture meetings, context switching, or forgotten work blocks so your reports stay accurate.
+        </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-4">
-        <div className="grid gap-4 md:grid-cols-2">
-          <label className="space-y-2 text-sm">
-            <span className="text-slate-300">Category</span>
-            <select
-              value={category}
-              onChange={(event) => setCategory(event.target.value as SessionCategory)}
-              className="w-full rounded-md border border-[#2a3441] bg-[#0d1117] px-3 py-2 text-sm"
-            >
-              {categories.map((item) => (
-                <option key={item} value={item}>
-                  {item}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="space-y-2 text-sm">
-            <span className="text-slate-300">Minutes</span>
-            <input
-              type="number"
-              min={1}
-              max={720}
-              value={minutes}
-              onChange={(event) => setMinutes(Number(event.target.value))}
-              className="w-full rounded-md border border-[#2a3441] bg-[#0d1117] px-3 py-2 text-sm"
+      <CardContent>
+        <form onSubmit={onSubmit} className="space-y-4">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-2">
+              <Label htmlFor="manual-category">Category</Label>
+              <select
+                id="manual-category"
+                className="h-10 w-full rounded-md border border-[var(--border)] bg-[#0f141c] px-3 text-sm"
+                {...register("category")}
+              >
+                {categories.map((category) => (
+                  <option key={category} value={category}>
+                    {categoryLabels[category]}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="manual-project">Project / Client</Label>
+              <Input id="manual-project" placeholder="Internal sprint planning" {...register("project")} />
+              {errors.project ? <p className="text-xs text-[var(--danger)]">{errors.project.message}</p> : null}
+            </div>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-2">
+              <Label htmlFor="manual-started">Start</Label>
+              <Input id="manual-started" type="datetime-local" {...register("startedAt")} />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="manual-ended">End</Label>
+              <Input id="manual-ended" type="datetime-local" {...register("endedAt")} />
+              {errors.endedAt ? <p className="text-xs text-[var(--danger)]">{errors.endedAt.message}</p> : null}
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="manual-notes">What happened in this block?</Label>
+            <Textarea
+              id="manual-notes"
+              placeholder="Reviewed PR comments, fixed failing tests, then got pulled into a support call."
+              {...register("notes")}
             />
-          </label>
-        </div>
+            {errors.notes ? <p className="text-xs text-[var(--danger)]">{errors.notes.message}</p> : null}
+          </div>
 
-        <label className="space-y-2 text-sm">
-          <span className="text-slate-300">Project</span>
-          <input
-            value={project}
-            onChange={(event) => setProject(event.target.value)}
-            placeholder="Client redesign, API docs, bugfix sprint"
-            className="w-full rounded-md border border-[#2a3441] bg-[#0d1117] px-3 py-2 text-sm"
-          />
-        </label>
-
-        <label className="space-y-2 text-sm">
-          <span className="text-slate-300">Notes</span>
-          <textarea
-            value={notes}
-            onChange={(event) => setNotes(event.target.value)}
-            rows={3}
-            placeholder="What actually happened during this block?"
-            className="w-full rounded-md border border-[#2a3441] bg-[#0d1117] px-3 py-2 text-sm"
-          />
-        </label>
-
-        <div className="flex flex-wrap gap-3">
-          <Button onClick={onSave}>Add Session</Button>
-          <Button variant="secondary" onClick={onResetAll}>
-            Clear All Sessions
+          <Button type="submit" disabled={isSubmitting}>
+            Save Manual Session
           </Button>
-        </div>
+        </form>
       </CardContent>
     </Card>
   );

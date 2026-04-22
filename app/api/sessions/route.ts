@@ -1,47 +1,93 @@
-import { mkdir, readFile, writeFile } from "fs/promises";
-import path from "path";
+import { randomUUID } from "node:crypto";
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { ACCESS_COOKIE_NAME, ACCESS_COOKIE_VALUE, USER_COOKIE_NAME } from "@/lib/access";
+import { getSessionsForUser, setSessionsForUser } from "@/lib/db";
 
-import { NextRequest, NextResponse } from "next/server";
+const sessionSchema = z.object({
+  id: z.string(),
+  category: z.enum(["focused", "meeting", "planning", "support", "busywork", "distraction", "break"]),
+  project: z.string(),
+  notes: z.string(),
+  startedAt: z.string(),
+  endedAt: z.string(),
+  durationMinutes: z.number(),
+  source: z.enum(["timer", "manual"]),
+  createdAt: z.string()
+});
 
-import type { WorkSession } from "@/types/session";
+const payloadSchema = z.object({
+  sessions: z.array(sessionSchema)
+});
 
-const backupFile = path.join(process.cwd(), ".data", "sessions-backup.json");
-
-async function readBackup(): Promise<WorkSession[]> {
-  try {
-    const raw = await readFile(backupFile, "utf8");
-    const parsed = JSON.parse(raw) as WorkSession[];
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
+function accessDenied() {
+  return NextResponse.json(
+    { error: "Paid access is required to use sync." },
+    { status: 403 }
+  );
 }
 
-export async function GET(request: NextRequest) {
-  const { searchParams } = new URL(request.url);
+export async function GET(request: Request) {
+  const cookieHeader = request.headers.get("cookie") ?? "";
+  const hasAccess = cookieHeader.includes(`${ACCESS_COOKIE_NAME}=${ACCESS_COOKIE_VALUE}`);
+  if (!hasAccess) {
+    return accessDenied();
+  }
 
-  if (searchParams.get("unlock") === "1") {
-    const response = NextResponse.redirect(new URL("/dashboard", request.url));
-    response.cookies.set("whth_paid", "1", {
+  const userCookie = cookieHeader
+    .split(";")
+    .map((part) => part.trim())
+    .find((part) => part.startsWith(`${USER_COOKIE_NAME}=`));
+
+  const userId = userCookie?.split("=")[1] ?? randomUUID();
+  const sessions = await getSessionsForUser(userId);
+
+  const response = NextResponse.json({ sessions });
+  if (!userCookie) {
+    response.cookies.set(USER_COOKIE_NAME, userId, {
       httpOnly: true,
-      secure: true,
+      secure: process.env.NODE_ENV === "production",
       sameSite: "lax",
-      maxAge: 60 * 60 * 24 * 30,
       path: "/",
+      maxAge: 60 * 60 * 24 * 365
     });
-    return response;
   }
 
-  const sessions = await readBackup();
-  return NextResponse.json({ sessions, count: sessions.length });
+  return response;
 }
 
-export async function POST(request: NextRequest) {
-  const body = (await request.json()) as { sessions?: WorkSession[] };
-  const sessions = Array.isArray(body.sessions) ? body.sessions.slice(0, 500) : [];
+export async function POST(request: Request) {
+  const cookieHeader = request.headers.get("cookie") ?? "";
+  const hasAccess = cookieHeader.includes(`${ACCESS_COOKIE_NAME}=${ACCESS_COOKIE_VALUE}`);
+  if (!hasAccess) {
+    return accessDenied();
+  }
 
-  await mkdir(path.dirname(backupFile), { recursive: true });
-  await writeFile(backupFile, JSON.stringify(sessions, null, 2));
+  const body = await request.json();
+  const parsed = payloadSchema.safeParse(body);
 
-  return NextResponse.json({ synced: true, count: sessions.length });
+  if (!parsed.success) {
+    return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
+  }
+
+  const userCookie = cookieHeader
+    .split(";")
+    .map((part) => part.trim())
+    .find((part) => part.startsWith(`${USER_COOKIE_NAME}=`));
+  const userId = userCookie?.split("=")[1] ?? randomUUID();
+
+  await setSessionsForUser(userId, parsed.data.sessions);
+
+  const response = NextResponse.json({ success: true, count: parsed.data.sessions.length });
+  if (!userCookie) {
+    response.cookies.set(USER_COOKIE_NAME, userId, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      path: "/",
+      maxAge: 60 * 60 * 24 * 365
+    });
+  }
+
+  return response;
 }

@@ -1,22 +1,34 @@
-import { appendFile, mkdir } from "fs/promises";
-import path from "path";
+import { NextResponse } from "next/server";
+import { recordPaidEmail } from "@/lib/db";
+import { getCheckoutEmail, parseStripeEvent, verifyStripeSignature } from "@/lib/lemonsqueezy";
 
-import { NextRequest, NextResponse } from "next/server";
-
-import { verifyWebhookSignature } from "@/lib/lemonsqueezy";
-
-const logFile = path.join(process.cwd(), ".data", "lemonsqueezy-events.log");
-
-export async function POST(request: NextRequest) {
-  const rawBody = await request.text();
-  const signature = request.headers.get("x-signature");
-
-  if (!verifyWebhookSignature(rawBody, signature)) {
-    return NextResponse.json({ ok: false, error: "invalid_signature" }, { status: 401 });
+// Kept at legacy path for compatibility with earlier architecture docs.
+// This endpoint processes Stripe Payment Link webhooks.
+export async function POST(request: Request) {
+  const secret = process.env.STRIPE_WEBHOOK_SECRET;
+  if (!secret) {
+    return NextResponse.json({ error: "STRIPE_WEBHOOK_SECRET is not configured" }, { status: 500 });
   }
 
-  await mkdir(path.dirname(logFile), { recursive: true });
-  await appendFile(logFile, `${new Date().toISOString()} ${rawBody}\n`);
+  const signature = request.headers.get("stripe-signature");
+  if (!signature) {
+    return NextResponse.json({ error: "Missing Stripe signature" }, { status: 400 });
+  }
 
-  return NextResponse.json({ ok: true });
+  const rawBody = await request.text();
+  const isValid = verifyStripeSignature(rawBody, signature, secret);
+  if (!isValid) {
+    return NextResponse.json({ error: "Invalid webhook signature" }, { status: 400 });
+  }
+
+  const event = parseStripeEvent(rawBody);
+
+  if (event.type === "checkout.session.completed") {
+    const email = getCheckoutEmail(event);
+    if (email) {
+      await recordPaidEmail(email, event.id);
+    }
+  }
+
+  return NextResponse.json({ received: true });
 }

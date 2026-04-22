@@ -1,41 +1,34 @@
-"use client";
-
-import { useEffect, useState } from "react";
-
+import { cookies } from "next/headers";
+import { AppNav } from "@/components/AppNav";
+import { PaywallGate } from "@/components/PaywallGate";
+import { SessionLogger } from "@/components/SessionLogger";
 import { Timer } from "@/components/Timer";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { loadSessions } from "@/lib/session-storage";
-import type { WorkSession } from "@/types/session";
+import { ACCESS_COOKIE_NAME, ACCESS_COOKIE_VALUE } from "@/lib/access";
 
-export default function TimerPage() {
-  const [sessions, setSessions] = useState<WorkSession[]>([]);
-
-  useEffect(() => {
-    setSessions(loadSessions());
-  }, []);
+export default async function TimerPage() {
+  const cookieStore = await cookies();
+  const paid = cookieStore.get(ACCESS_COOKIE_NAME)?.value === ACCESS_COOKIE_VALUE;
 
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-8">
-      <Timer onSessionSaved={setSessions} />
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Today&apos;s Last Sessions</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-2">
-          {sessions.slice(0, 5).map((session) => (
-            <div key={session.id} className="rounded-md border border-[#2a3441] bg-[#0d1117] p-3 text-sm">
-              <p className="font-medium text-white">{session.project}</p>
-              <p className="text-slate-300">
-                {session.category} • {session.focusedMinutes} focused / {session.durationMinutes} total min
-              </p>
-            </div>
-          ))}
-          {sessions.length === 0 ? (
-            <p className="text-sm text-slate-400">No sessions logged yet.</p>
-          ) : null}
-        </CardContent>
-      </Card>
-    </div>
+    <>
+      <AppNav />
+      {!paid ? (
+        <PaywallGate
+          title="Timer Is Locked"
+          description="Start your subscription to unlock live session tracking and honest manual logging."
+        />
+      ) : (
+        <main className="mx-auto max-w-5xl space-y-6 px-4 py-8 sm:px-6">
+          <section className="rounded-xl border border-[var(--border)] bg-[#0f141c] p-5">
+            <h1 className="text-3xl font-semibold tracking-tight">Timer</h1>
+            <p className="mt-2 text-sm text-[var(--muted)]">
+              Run a live session while you work. If context switches happen, log them as they are so your report stays honest.
+            </p>
+          </section>
+          <Timer />
+          <SessionLogger />
+        </main>
+      )}
+    </>
   );
 }
